@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskManager DApp</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Outfit:wght@300;500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── Reset & Variables ─────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0c0e13;
+      --surface:   #14171e;
+      --border:    #1e222c;
+      --text:      #e2e4ea;
+      --muted:     #6b7084;
+      --accent:    #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.08);
+      --green:     #34d399;
+      --red:       #f87171;
+      --yellow:    #fbbf24;
+      --radius:    12px;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 48px 16px;
+      background-image:
+        radial-gradient(ellipse 80% 60% at 50% -20%, rgba(56,189,248,.07), transparent),
+        radial-gradient(ellipse 50% 40% at 80% 80%, rgba(52,211,153,.04), transparent);
+    }
+
+    /* ── Layout ────────────────────────────────────────── */
+    .app {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 36px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--green));
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-size: 18px;
+    }
+
+    .logo h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .logo h1 span { color: var(--accent); }
+
+    /* ── Mode Badge ────────────────────────────────────── */
+    .mode-badge {
+      font-family: 'DM Mono', monospace;
+      font-size: .7rem;
+      padding: 4px 10px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .mode-badge.local  { background: rgba(251,191,36,.1); color: var(--yellow); }
+    .mode-badge.chain  { background: rgba(52,211,153,.1); color: var(--green); }
+
+    /* ── Wallet Button ─────────────────────────────────── */
+    .connect-btn {
+      background: var(--accent-bg);
+      color: var(--accent);
+      border: 1px solid rgba(56,189,248,.2);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: .8rem;
+      cursor: pointer;
+      transition: background .2s, border-color .2s;
+    }
+    .connect-btn:hover {
+      background: rgba(56,189,248,.15);
+      border-color: var(--accent);
+    }
+
+    .wallet-info {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      font-family: 'DM Mono', monospace;
+      font-size: .78rem;
+      color: var(--green);
+    }
+    .wallet-info .dot {
+      width: 6px; height: 6px;
+      background: var(--green);
+      border-radius: 50%;
+    }
+
+    /* ── Stats Row ─────────────────────────────────────── */
+    .stats {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .stat-card .label {
+      font-size: .72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin-bottom: 4px;
+    }
+
+    .stat-card .value {
+      font-size: 1.6rem;
+      font-weight: 700;
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* ── Input Area ────────────────────────────────────── */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 28px;
+    }
+
+    .input-row input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: 'Outfit', sans-serif;
+      font-size: .95rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .input-row input::placeholder { color: var(--muted); }
+    .input-row input:focus { border-color: var(--accent); }
+
+    .input-row button {
+      width: 50px;
+      background: linear-gradient(135deg, var(--accent), #60a5fa);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius);
+      font-size: 1.4rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform .15s, opacity .2s;
+    }
+    .input-row button:hover { transform: scale(1.05); }
+    .input-row button:active { transform: scale(.97); }
+    .input-row button:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── Task List ──────────────────────────────────────── */
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+
+    .task-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      transition: border-color .2s, opacity .3s;
+      animation: slideIn .3s ease;
+    }
+    .task-item.completed { opacity: .45; }
+    .task-item.completed .task-content { text-decoration: line-through; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .check-btn {
+      width: 24px; height: 24px;
+      border-radius: 7px;
+      border: 2px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      display: grid; place-items: center;
+      color: var(--green);
+      transition: border-color .2s, background .2s;
+      flex-shrink: 0;
+    }
+    .check-btn:hover { border-color: var(--green); background: rgba(52,211,153,.1); }
+    .task-item.completed .check-btn {
+      border-color: var(--green);
+      background: rgba(52,211,153,.15);
+    }
+
+    .task-content {
+      flex: 1;
+      font-size: .92rem;
+      line-height: 1.4;
+    }
+
+    .task-time {
+      font-family: 'DM Mono', monospace;
+      font-size: .7rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* ── Empty State ────────────────────────────────────── */
+    .empty-state {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--muted);
+    }
+    .empty-state .icon { font-size: 2.4rem; margin-bottom: 12px; }
+    .empty-state p { font-size: .88rem; }
+
+    /* ── Toast ──────────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 20px;
+      border-radius: 10px;
+      font-size: .84rem;
+      opacity: 0;
+      transition: opacity .3s, transform .3s;
+      z-index: 1000;
+      pointer-events: none;
+    }
+    .toast.visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-error  { border-color: var(--red); color: var(--red); }
+    .toast-warn   { border-color: var(--yellow); color: var(--yellow); }
+    .toast-info   { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Footer ─────────────────────────────────────────── */
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: .72rem;
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <!-- Header -->
+    <header>
+      <div class="logo">
+        <div class="logo-icon">&#x2712;</div>
+        <h1>Task<span>Chain</span></h1>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span id="modeIndicator" class="mode-badge local">Local Demo</span>
+        <button id="connectBtn" class="connect-btn">Connect Wallet</button>
+        <div id="walletInfo" class="wallet-info">
+          <span class="dot"></span>
+          <span id="walletAddress"></span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat-card">
+        <div class="label">Total Tasks</div>
+        <div class="value" id="totalCount">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Completed</div>
+        <div class="value" id="doneCount">0</div>
+      </div>
+    </div>
+
+    <!-- Input -->
+    <div class="input-row">
+      <input type="text" id="taskInput" placeholder="Add a new task…" autocomplete="off" />
+      <button id="addBtn">+</button>
+    </div>
+
+    <!-- Tasks -->
+    <div id="taskList" class="task-list"></div>
+
+    <!-- Empty state -->
+    <div id="emptyState" class="empty-state">
+      <div class="icon">&#x1F4CB;</div>
+      <p>No tasks yet — add one above to get started.</p>
+    </div>
+
+    <footer>
+      Solidity + JS &middot; <a href="TaskManager.sol">View Contract</a>
+    </footer>
+  </div>
+
+  <!-- Optional: ethers.js for on-chain mode -->
+  <script src="https://cdn.ethers.io/lib/ethers-5.7.2.umd.min.js"></script> -->
+  <script src="app.js"></script>
+</body>
+</html>
